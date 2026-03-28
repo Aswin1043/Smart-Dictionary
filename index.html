@@ -80,29 +80,9 @@ button {
 }
 
 .meaning {
-    margin-bottom: 15px;
-}
-
-.meaning b {
-    color: #38bdf8;
-}
-
-.meaning p {
+    margin-bottom: 10px;
     font-size: 15px;
     color: #e2e8f0;
-}
-
-.example {
-    font-size: 14px;
-    color: #cbd5f5;
-    margin-left: 10px;
-    margin-top: 5px;
-}
-
-.pattern {
-    font-size: 12px;
-    color: #facc15;
-    margin-left: 15px;
 }
 
 .links {
@@ -159,49 +139,16 @@ document.getElementById("word").addEventListener("keydown", function(e) {
     if (e.key === "Enter") searchWord();
 });
 
-// SENTENCE PATTERN DETECTION
-function detectPattern(sentence) {
-    const words = sentence.toLowerCase().split(" ");
-    const verbs = ["is","are","was","were","be","have","has","do","does","did","eat","play","run","go","make","take"];
-
-    let hasVerb = words.some(w => verbs.includes(w));
-    let length = words.length;
-
-    if (!hasVerb) return "Unknown";
-    if (length <= 3) return "SV";
-    if (length <= 6) return "SVO";
-    return "Complex";
-}
-
-// POS TAGGING
-function tagPartsOfSpeech(sentence) {
-
-    const pronouns = ["i","you","he","she","it","we","they"];
-    const verbs = ["is","are","was","were","be","have","has","do","does","did","eat","play","run","go","make","take"];
-    const prepositions = ["in","on","at","with","to","from","of","for"];
-
-    return sentence.split(" ").map(word => {
-
-        let clean = word.toLowerCase().replace(/[.,!?]/g, "");
-
-        if (pronouns.includes(clean)) return `${word} (pronoun)`;
-        if (verbs.includes(clean)) return `${word} (verb)`;
-        if (prepositions.includes(clean)) return `${word} (prep)`;
-        if (clean.endsWith("ly")) return `${word} (adverb)`;
-        if (clean.endsWith("ing")) return `${word} (verb)`;
-        if (clean.endsWith("ed")) return `${word} (verb)`;
-
-        return `${word} (noun)`;
-
-    }).join(" | ");
-}
-
 async function searchWord(wordInput = null) {
 
     const word = (wordInput || document.getElementById("word").value).trim();
     if (!word) return alert("Enter a word");
 
+    // Reset display
     document.getElementById("suggestion").innerText = "";
+    document.getElementById("meanings").innerHTML = "";
+    document.getElementById("title").innerText = "";
+    document.getElementById("phonetic").innerText = "";
     document.getElementById("result").style.display = "none";
 
     try {
@@ -214,12 +161,12 @@ async function searchWord(wordInput = null) {
 
     } catch {
 
+        // Try suggestions if word not found
         const suggestRes = await fetch(`https://api.datamuse.com/sug?s=${word}`);
         const suggestions = await suggestRes.json();
 
         if (suggestions.length > 0) {
             const corrected = suggestions[0].word;
-
             document.getElementById("suggestion").innerText =
                 `Did you mean: ${corrected}?`;
 
@@ -235,57 +182,21 @@ async function searchWord(wordInput = null) {
 }
 
 function showResult(data, word) {
-
     document.getElementById("result").style.display = "block";
-
     document.getElementById("title").innerText = data[0].word;
+    document.getElementById("phonetic").innerText = data[0].phonetic || "";
 
-    document.getElementById("phonetic").innerText =
-        data[0].phonetic || "";
-
-    let meaningsHTML = "";
-
-    data[0].meanings.forEach(m => {
-
-        let examples = m.definitions
-            .filter(d => d.example)
-            .slice(0,2);
-
-        let exampleHTML = "";
-
-        if (examples.length > 0) {
-            exampleHTML = examples.map(e => {
-
-                let pattern = detectPattern(e.example);
-                let tagged = tagPartsOfSpeech(e.example);
-
-                return `
-                    <div class="example">• ${e.example}</div>
-                    <div class="pattern">Pattern: ${pattern}</div>
-                    <div class="pattern">POS: ${tagged}</div>
-                `;
-            }).join("");
-        } else {
-            exampleHTML = `<div class="example">• No example available</div>`;
-        }
-
-        meaningsHTML += `
-            <div class="meaning">
-                <b>${m.partOfSpeech}</b>
-                <p>${m.definitions[0].definition}</p>
-                ${exampleHTML}
-            </div>
-        `;
-    });
+    // Just simple definitions
+    let meaningsHTML = data[0].meanings.map(m => {
+        return `<div class="meaning">• ${m.definitions[0].definition}</div>`;
+    }).join("");
 
     document.getElementById("meanings").innerHTML = meaningsHTML;
 
     document.getElementById("cambridge").href =
         `https://dictionary.cambridge.org/dictionary/english/${word}`;
-
     document.getElementById("oxford").href =
         `https://www.oxfordlearnersdictionaries.com/definition/english/${word}`;
-
     document.getElementById("longman").href =
         `https://www.ldoceonline.com/dictionary/${word}`;
 }
