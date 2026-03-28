@@ -71,7 +71,6 @@ button {
 
 #title {
     font-size: 20px;
-    margin-bottom: 5px;
 }
 
 #phonetic {
@@ -81,7 +80,7 @@ button {
 }
 
 .meaning {
-    margin-bottom: 12px;
+    margin-bottom: 15px;
 }
 
 .meaning b {
@@ -91,6 +90,19 @@ button {
 .meaning p {
     font-size: 15px;
     color: #e2e8f0;
+}
+
+.example {
+    font-size: 14px;
+    color: #cbd5f5;
+    margin-left: 10px;
+    margin-top: 5px;
+}
+
+.pattern {
+    font-size: 12px;
+    color: #facc15;
+    margin-left: 15px;
 }
 
 .links {
@@ -109,11 +121,6 @@ button {
     border-radius: 8px;
     text-decoration: none;
     font-size: 14px;
-}
-
-@media (min-width: 600px) {
-    body { padding: 30px; }
-    h1 { font-size: 28px; }
 }
 </style>
 </head>
@@ -147,12 +154,47 @@ button {
 
 <script>
 
-// ENTER KEY SUPPORT ✅
+// ENTER KEY
 document.getElementById("word").addEventListener("keydown", function(e) {
-    if (e.key === "Enter") {
-        searchWord();
-    }
+    if (e.key === "Enter") searchWord();
 });
+
+// SENTENCE PATTERN DETECTION
+function detectPattern(sentence) {
+    const words = sentence.toLowerCase().split(" ");
+    const verbs = ["is","are","was","were","be","have","has","do","does","did","eat","play","run","go","make","take"];
+
+    let hasVerb = words.some(w => verbs.includes(w));
+    let length = words.length;
+
+    if (!hasVerb) return "Unknown";
+    if (length <= 3) return "SV";
+    if (length <= 6) return "SVO";
+    return "Complex";
+}
+
+// POS TAGGING
+function tagPartsOfSpeech(sentence) {
+
+    const pronouns = ["i","you","he","she","it","we","they"];
+    const verbs = ["is","are","was","were","be","have","has","do","does","did","eat","play","run","go","make","take"];
+    const prepositions = ["in","on","at","with","to","from","of","for"];
+
+    return sentence.split(" ").map(word => {
+
+        let clean = word.toLowerCase().replace(/[.,!?]/g, "");
+
+        if (pronouns.includes(clean)) return `${word} (pronoun)`;
+        if (verbs.includes(clean)) return `${word} (verb)`;
+        if (prepositions.includes(clean)) return `${word} (prep)`;
+        if (clean.endsWith("ly")) return `${word} (adverb)`;
+        if (clean.endsWith("ing")) return `${word} (verb)`;
+        if (clean.endsWith("ed")) return `${word} (verb)`;
+
+        return `${word} (noun)`;
+
+    }).join(" | ");
+}
 
 async function searchWord(wordInput = null) {
 
@@ -203,11 +245,35 @@ function showResult(data, word) {
 
     let meaningsHTML = "";
 
-    data[0].meanings.slice(0,2).forEach(m => {
+    data[0].meanings.forEach(m => {
+
+        let examples = m.definitions
+            .filter(d => d.example)
+            .slice(0,2);
+
+        let exampleHTML = "";
+
+        if (examples.length > 0) {
+            exampleHTML = examples.map(e => {
+
+                let pattern = detectPattern(e.example);
+                let tagged = tagPartsOfSpeech(e.example);
+
+                return `
+                    <div class="example">• ${e.example}</div>
+                    <div class="pattern">Pattern: ${pattern}</div>
+                    <div class="pattern">POS: ${tagged}</div>
+                `;
+            }).join("");
+        } else {
+            exampleHTML = `<div class="example">• No example available</div>`;
+        }
+
         meaningsHTML += `
             <div class="meaning">
                 <b>${m.partOfSpeech}</b>
                 <p>${m.definitions[0].definition}</p>
+                ${exampleHTML}
             </div>
         `;
     });
