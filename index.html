@@ -21,13 +21,11 @@ body {
     padding: 15px;
 }
 
-/* Container */
 .container {
     max-width: 500px;
     margin: auto;
 }
 
-/* Title */
 h1 {
     text-align: center;
     font-size: 22px;
@@ -35,7 +33,6 @@ h1 {
     color: #38bdf8;
 }
 
-/* Search */
 .search-box {
     display: flex;
     gap: 8px;
@@ -58,7 +55,6 @@ button {
     font-weight: bold;
 }
 
-/* Suggestion */
 .suggestion {
     font-size: 14px;
     margin-top: 10px;
@@ -66,7 +62,6 @@ button {
     text-align: center;
 }
 
-/* Card */
 .card {
     margin-top: 15px;
     padding: 18px;
@@ -74,20 +69,17 @@ button {
     border-radius: 12px;
 }
 
-/* Word */
 #title {
     font-size: 20px;
     margin-bottom: 5px;
 }
 
-/* Phonetic */
 #phonetic {
     font-size: 14px;
     color: #94a3b8;
     margin-bottom: 10px;
 }
 
-/* Meaning */
 .meaning {
     margin-bottom: 12px;
 }
@@ -101,7 +93,6 @@ button {
     color: #e2e8f0;
 }
 
-/* Links */
 .links {
     display: flex;
     gap: 8px;
@@ -120,15 +111,9 @@ button {
     font-size: 14px;
 }
 
-/* Desktop */
 @media (min-width: 600px) {
-    body {
-        padding: 30px;
-    }
-
-    h1 {
-        font-size: 28px;
-    }
+    body { padding: 30px; }
+    h1 { font-size: 28px; }
 }
 </style>
 </head>
@@ -161,6 +146,14 @@ button {
 </div>
 
 <script>
+
+// ENTER KEY SUPPORT ✅
+document.getElementById("word").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") {
+        searchWord();
+    }
+});
+
 async function searchWord(wordInput = null) {
 
     const word = (wordInput || document.getElementById("word").value).trim();
@@ -205,11 +198,9 @@ function showResult(data, word) {
 
     document.getElementById("title").innerText = data[0].word;
 
-    // phonetic
     document.getElementById("phonetic").innerText =
         data[0].phonetic || "";
 
-    // meanings
     let meaningsHTML = "";
 
     data[0].meanings.slice(0,2).forEach(m => {
@@ -223,7 +214,6 @@ function showResult(data, word) {
 
     document.getElementById("meanings").innerHTML = meaningsHTML;
 
-    // links
     document.getElementById("cambridge").href =
         `https://dictionary.cambridge.org/dictionary/english/${word}`;
 
@@ -233,6 +223,7 @@ function showResult(data, word) {
     document.getElementById("longman").href =
         `https://www.ldoceonline.com/dictionary/${word}`;
 }
+
 </script>
 
 </body>
