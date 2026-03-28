@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart Dictionary</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Poppins', sans-serif;
+}
+
+body {
+    background: url('https://images.unsplash.com/photo-1519681393784-d120267933ba') no-repeat center center/cover;
+    height: 100vh;
+    color: white;
+    text-align: center;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+}
+
+/* Overlay */
+body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(15, 23, 42, 0.7);
+    z-index: -1;
+}
+
+/* Title */
+h1 {
+    margin-bottom: 25px;
+    font-size: 32px;
+    font-weight: 600;
+    color: #38bdf8;
+    text-shadow: 0 0 15px rgba(56,189,248,0.7);
+}
+
+/* Search Box */
+.search-box {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+input {
+    padding: 14px;
+    width: 260px;
+    border-radius: 12px;
+    border: none;
+    font-size: 16px;
+    outline: none;
+    background: rgba(255,255,255,0.1);
+    color: white;
+    backdrop-filter: blur(10px);
+}
+
+input::placeholder {
+    color: #cbd5f5;
+}
+
+button {
+    padding: 14px 22px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+    color: black;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 15px #38bdf8;
+}
+
+/* Glass Card */
+.card {
+    margin-top: 30px;
+    padding: 25px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 18px;
+    width: 90%;
+    max-width: 500px;
+    margin-left: auto;
+    margin-right: auto;
+    backdrop-filter: blur(15px);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    animation: fadeIn 0.4s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {opacity: 0; transform: translateY(10px);}
+    to {opacity: 1; transform: translateY(0);}
+}
+
+/* Meaning */
+#meaning {
+    display: block;
+    margin-top: 12px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: #e2e8f0;
+}
+
+/* Links */
+.links {
+    margin-top: 20px;
+}
+
+.links a {
+    display: inline-block;
+    margin: 6px;
+    padding: 10px 15px;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: black;
+    text-decoration: none;
+    border-radius: 10px;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+.links a:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 10px #22c55e;
+}
+
+/* Suggestion */
+.suggestion {
+    color: #facc15;
+    margin-top: 15px;
+    font-size: 16px;
+}
+
+/* Mobile */
+@media (max-width: 500px) {
+    h1 { font-size: 24px; }
+    input { width: 100%; }
+    button { width: 100%; }
+    .search-box { flex-direction: column; }
+}
+</style>
+</head>
+
+<body>
+
+<h1>📚 Smart Dictionary</h1>
+
+<div class="search-box">
+    <input id="word" placeholder="Type a word...">
+    <button onclick="searchWord()">Search</button>
+</div>
+
+<div id="suggestion" class="suggestion"></div>
+
+<div id="result" class="card" style="display:none;">
+    <h2 id="title"></h2>
+    <p><b>Meaning:</b></p>
+    <span id="meaning"></span>
+
+    <div class="links">
+        <a id="cambridge" target="_blank">Cambridge</a>
+        <a id="oxford" target="_blank">Oxford</a>
+        <a id="longman" target="_blank">Longman</a>
+    </div>
+</div>
+
+<script>
+async function searchWord(wordInput = null) {
+
+    const word = (wordInput || document.getElementById("word").value).trim();
+    if (!word) return alert("Enter a word");
+
+    document.getElementById("suggestion").innerText = "";
+
+    try {
+        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+        const data = await res.json();
+
+        if (data.title) throw new Error("Not found");
+
+        showResult(data, word);
+
+    } catch {
+
+        const suggestRes = await fetch(`https://api.datamuse.com/sug?s=${word}`);
+        const suggestions = await suggestRes.json();
+
+        if (suggestions.length > 0) {
+            const corrected = suggestions[0].word;
+
+
+            const res2 = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${corrected}`);
+            const data2 = await res2.json();
+
+            showResult(data2, corrected);
+
+        } else {
+            document.getElementById("suggestion").innerText =
+                "No suggestions found.";
+            document.getElementById("result").style.display = "none";
+        }
+    }
+}
+
+function showResult(data, word) {
+    document.getElementById("result").style.display = "block";
+
+    document.getElementById("title").innerText = data[0].word;
+    document.getElementById("meaning").innerText =
+        data[0].meanings[0].definitions[0].definition;
+
+    document.getElementById("cambridge").href =
+        `https://dictionary.cambridge.org/dictionary/english/${word}`;
+
+    document.getElementById("oxford").href =
+        `https://www.oxfordlearnersdictionaries.com/definition/english/${word}`;
+
+    document.getElementById("longman").href =
+        `https://www.ldoceonline.com/dictionary/${word}`;
+}
+</script>
+
+</body>
+</html>
